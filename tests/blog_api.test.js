@@ -1,5 +1,5 @@
 const { test, after, describe, beforeEach } = require('node:test')
-const { initialBlogs, nonExistingId, blogsInDb } = require('../tests/test_helper')
+const { initialBlogs, } = require('../tests/test_helper')
 const Blog = require('../models/blog')
 const mongoose = require('mongoose')
 const supertest = require('supertest')
@@ -28,6 +28,27 @@ describe('Api Test', () => {
     test('blogs have an id instead of _id', async () => {
         const response = await blogsInDb()
         assert.ok(response.every(blog => blog.hasOwnProperty('id')), 'There are blogs without id property')
+    })
+    test('there are three blogs after post one new blog', async () => {
+        const newBlog = {
+            title: 'async/await simplifies making async calls',
+            author: 'Don Satur3',
+            url: 'https://donsatur.io',
+            likes: 38
+        }
+        await api
+            .post('/api/blogs')
+            .send(newBlog)
+            .expect(201)
+            .expect('Content-Type', /application\/json/)
+
+        const response = await api.get('/api/blogs')
+
+        const titles = response.body.map(r => r.title)
+
+        assert.strictEqual(response.body.length, initialBlogs.length + 1)
+
+        assert(titles.includes('async/await simplifies making async calls'))
     })
 })
 
