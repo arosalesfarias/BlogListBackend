@@ -1,5 +1,5 @@
 const { test, after, describe, beforeEach } = require('node:test')
-const { initialBlogs, } = require('../tests/test_helper')
+const helper = require('../tests/test_helper')
 const Blog = require('../models/blog')
 const mongoose = require('mongoose')
 const supertest = require('supertest')
@@ -10,7 +10,7 @@ const api = supertest(app)
 
 beforeEach(async () => {
     await Blog.deleteMany({})
-    const promiseArray = initialBlogs.map(blog => new Blog(blog).save())
+    const promiseArray = helper.initialBlogs.map(blog => new Blog(blog).save())
     await Promise.all(promiseArray)
 })
 
@@ -23,7 +23,7 @@ describe('Api Test', () => {
     })
     test('there are two blogs', async () => {
         const response = await blogsInDb()
-        assert.strictEqual(response.length, initialBlogs.length)
+        assert.strictEqual(response.length, helper.initialBlogs.length)
     })
     test('blogs have an id instead of _id', async () => {
         const response = await blogsInDb()
@@ -46,10 +46,26 @@ describe('Api Test', () => {
 
         const titles = response.body.map(r => r.title)
 
-        assert.strictEqual(response.body.length, initialBlogs.length + 1)
+        assert.strictEqual(response.body.length, helper.initialBlogs.length + 1)
 
         assert(titles.includes('async/await simplifies making async calls'))
     })
+    test('create blog without like property should be created with zero', async () => {
+        const newBlogWithoutLikes = {
+            title: 'There are no likes',
+            author: 'Don Satur4',
+            url: 'https://donsatur.io',
+        }
+        await api
+            .post('/api/blogs')
+            .send(newBlogWithoutLikes)
+            .expect(201)
+            .expect('Content-Type', /application\/json/)
+
+        const blogs = await helper.blogsInDb()
+        assert.strictEqual(blogs.pop().likes , 0)
+    })
+    
 })
 
 after(async () => {
