@@ -5,6 +5,7 @@ const mongoose = require('mongoose')
 const supertest = require('supertest')
 const assert = require('node:assert')
 const app = require('../app')
+const { title } = require('node:process')
 
 const api = supertest(app)
 
@@ -22,11 +23,11 @@ describe('Api Test', () => {
             .expect('Content-Type', /application\/json/)
     })
     test('there are two blogs', async () => {
-        const response = await blogsInDb()
+        const response = await helper.blogsInDb()
         assert.strictEqual(response.length, helper.initialBlogs.length)
     })
     test('blogs have an id instead of _id', async () => {
-        const response = await blogsInDb()
+        const response = await helper.blogsInDb()
         assert.ok(response.every(blog => blog.hasOwnProperty('id')), 'There are blogs without id property')
     })
     test('there are three blogs after post one new blog', async () => {
@@ -65,7 +66,48 @@ describe('Api Test', () => {
         const blogs = await helper.blogsInDb()
         assert.strictEqual(blogs.pop().likes , 0)
     })
-    
+    test('blog without title is not added', async () => {
+        const newBlog = {
+            author: 'Don Satur5',
+            url: 'https://donsatur.io',
+            likes: 2
+        }
+        await api.post('/api/blogs').send(newBlog).expect(400)
+        const blogsAtEnd = await helper.blogsInDb()
+        assert.strictEqual(blogsAtEnd.length, helper.initialBlogs.length)
+    }) 
+    test('blog without url is not added', async () => {
+        const newBlog = {
+            title: 'Tittle example',
+            author: 'Don Satur5',
+            likes: 88
+        }
+        await api.post('/api/blogs').send(newBlog).expect(400)
+        const blogsAtEnd = await helper.blogsInDb()
+        assert.strictEqual(blogsAtEnd.length, helper.initialBlogs.length)
+    })
+    test('blog with title empty is not added', async () => {
+        const newBlog = {
+            title: '',
+            author: 'Don Satur5',
+            url: 'https://donsatur.io',
+            likes: 2
+        }
+        await api.post('/api/blogs').send(newBlog).expect(400)
+        const blogsAtEnd = await helper.blogsInDb()
+        assert.strictEqual(blogsAtEnd.length, helper.initialBlogs.length)
+    }) 
+    test('blog with title undefined is not added', async () => {
+        const newBlog = {
+            title: undefined,
+            author: 'Don Satur5',
+            url: 'https://donsatur.io',
+            likes: 2
+        }
+        await api.post('/api/blogs').send(newBlog).expect(400)
+        const blogsAtEnd = await helper.blogsInDb()
+        assert.strictEqual(blogsAtEnd.length, helper.initialBlogs.length)
+    }) 
 })
 
 after(async () => {

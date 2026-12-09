@@ -14,12 +14,15 @@ blogsRouter.post('/', (request, response) => {
         url: body.url,
         likes: body.likes || 0
     })
-
-    blog
+    if (blog.title && blog.url){
+        blog
         .save()
         .then(result => {
             response.status(201).json(result)
         })
+    }else{
+        response.status(400).end()
+    }
 })
 
 module.exports = blogsRouter
