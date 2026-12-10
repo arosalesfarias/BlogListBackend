@@ -123,6 +123,33 @@ describe('Api Test', () => {
             assert(!titles.includes(blogToDelete.title))
         })
     })
+    describe('Put Blog Tests', ()=>{
+        test('first blog gets one like', async () => {
+            const blogsAtStart= await helper.blogsInDb()
+            const firstBlog = blogsAtStart[0]
+            const BlogUpdated = {...firstBlog, likes: firstBlog.likes + 1}
+            await api
+                .put(`/api/blogs/${firstBlog.id}`)
+                .send(BlogUpdated)
+            const blogsAtEnd= await helper.blogsInDb()
+
+            assert.strictEqual(blogsAtEnd.length, helper.initialBlogs.length)
+            const likes = blogsAtEnd[0].likes
+            assert.strictEqual(firstBlog.likes + 1, likes)
+        })
+        test('second blog loses two likes', async () => {
+            const blogsAtStart= await helper.blogsInDb()
+            const secondBlog = blogsAtStart[1]
+            const BlogUpdated = {...secondBlog, likes: secondBlog.likes - 2}
+            await api
+                .put(`/api/blogs/${secondBlog.id}`)
+                .send(BlogUpdated)
+            const blogsAtEnd= await helper.blogsInDb()
+            const likes = blogsAtEnd[1].likes
+
+            assert.strictEqual(secondBlog.likes - 2, likes)
+        })
+    })
 })
 
 after(async () => {
