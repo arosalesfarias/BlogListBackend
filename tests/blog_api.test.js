@@ -30,84 +30,99 @@ describe('Api Test', () => {
         const response = await helper.blogsInDb()
         assert.ok(response.every(blog => blog.hasOwnProperty('id')), 'There are blogs without id property')
     })
-    test('there are three blogs after post one new blog', async () => {
-        const newBlog = {
-            title: 'async/await simplifies making async calls',
-            author: 'Don Satur3',
-            url: 'https://donsatur.io',
-            likes: 38
-        }
-        await api
-            .post('/api/blogs')
-            .send(newBlog)
-            .expect(201)
-            .expect('Content-Type', /application\/json/)
+    describe('Create Blog Tests', ()=>{
+        test('there are three blogs after post one new blog', async () => {
+            const newBlog = {
+                title: 'async/await simplifies making async calls',
+                author: 'Don Satur3',
+                url: 'https://donsatur.io',
+                likes: 38
+            }
+            await api
+                .post('/api/blogs')
+                .send(newBlog)
+                .expect(201)
+                .expect('Content-Type', /application\/json/)
 
-        const response = await api.get('/api/blogs')
+            const response = await api.get('/api/blogs')
 
-        const titles = response.body.map(r => r.title)
+            const titles = response.body.map(r => r.title)
 
-        assert.strictEqual(response.body.length, helper.initialBlogs.length + 1)
+            assert.strictEqual(response.body.length, helper.initialBlogs.length + 1)
 
-        assert(titles.includes('async/await simplifies making async calls'))
+            assert(titles.includes('async/await simplifies making async calls'))
+        })
+        test('create blog without like property should be created with zero', async () => {
+            const newBlogWithoutLikes = {
+                title: 'There are no likes',
+                author: 'Don Satur4',
+                url: 'https://donsatur.io',
+            }
+            await api
+                .post('/api/blogs')
+                .send(newBlogWithoutLikes)
+                .expect(201)
+                .expect('Content-Type', /application\/json/)
+
+            const blogs = await helper.blogsInDb()
+            assert.strictEqual(blogs.pop().likes , 0)
+        })
+        test('blog without title is not added', async () => {
+            const newBlog = {
+                author: 'Don Satur5',
+                url: 'https://donsatur.io',
+                likes: 2
+            }
+            await api.post('/api/blogs').send(newBlog).expect(400)
+            const blogsAtEnd = await helper.blogsInDb()
+            assert.strictEqual(blogsAtEnd.length, helper.initialBlogs.length)
+        }) 
+        test('blog without url is not added', async () => {
+            const newBlog = {
+                title: 'Tittle example',
+                author: 'Don Satur5',
+                likes: 88
+            }
+            await api.post('/api/blogs').send(newBlog).expect(400)
+            const blogsAtEnd = await helper.blogsInDb()
+            assert.strictEqual(blogsAtEnd.length, helper.initialBlogs.length)
+        })
+        test('blog with title empty is not added', async () => {
+            const newBlog = {
+                title: '',
+                author: 'Don Satur5',
+                url: 'https://donsatur.io',
+                likes: 2
+            }
+            await api.post('/api/blogs').send(newBlog).expect(400)
+            const blogsAtEnd = await helper.blogsInDb()
+            assert.strictEqual(blogsAtEnd.length, helper.initialBlogs.length)
+        }) 
+        test('blog with title undefined is not added', async () => {
+            const newBlog = {
+                title: undefined,
+                author: 'Don Satur5',
+                url: 'https://donsatur.io',
+                likes: 2
+            }
+            await api.post('/api/blogs').send(newBlog).expect(400)
+            const blogsAtEnd = await helper.blogsInDb()
+            assert.strictEqual(blogsAtEnd.length, helper.initialBlogs.length)
+        })
     })
-    test('create blog without like property should be created with zero', async () => {
-        const newBlogWithoutLikes = {
-            title: 'There are no likes',
-            author: 'Don Satur4',
-            url: 'https://donsatur.io',
-        }
-        await api
-            .post('/api/blogs')
-            .send(newBlogWithoutLikes)
-            .expect(201)
-            .expect('Content-Type', /application\/json/)
+    describe('Delete Blog Tests', ()=>{
+        test('succeeds with status code 204 if id is valid', async () => {
+            const blogsAtStart= await helper.blogsInDb()
+            const blogToDelete = blogsAtStart[0]
+            await api.delete(`/api/blogs/${blogToDelete.id}`).expect(204)
 
-        const blogs = await helper.blogsInDb()
-        assert.strictEqual(blogs.pop().likes , 0)
+            const blogsAtEnd= await helper.blogsInDb()
+
+            assert.strictEqual(blogsAtEnd.length, helper.initialBlogs.length - 1)
+            const titles = blogsAtEnd.map(r => r.title)
+            assert(!titles.includes(blogToDelete.title))
+        })
     })
-    test('blog without title is not added', async () => {
-        const newBlog = {
-            author: 'Don Satur5',
-            url: 'https://donsatur.io',
-            likes: 2
-        }
-        await api.post('/api/blogs').send(newBlog).expect(400)
-        const blogsAtEnd = await helper.blogsInDb()
-        assert.strictEqual(blogsAtEnd.length, helper.initialBlogs.length)
-    }) 
-    test('blog without url is not added', async () => {
-        const newBlog = {
-            title: 'Tittle example',
-            author: 'Don Satur5',
-            likes: 88
-        }
-        await api.post('/api/blogs').send(newBlog).expect(400)
-        const blogsAtEnd = await helper.blogsInDb()
-        assert.strictEqual(blogsAtEnd.length, helper.initialBlogs.length)
-    })
-    test('blog with title empty is not added', async () => {
-        const newBlog = {
-            title: '',
-            author: 'Don Satur5',
-            url: 'https://donsatur.io',
-            likes: 2
-        }
-        await api.post('/api/blogs').send(newBlog).expect(400)
-        const blogsAtEnd = await helper.blogsInDb()
-        assert.strictEqual(blogsAtEnd.length, helper.initialBlogs.length)
-    }) 
-    test('blog with title undefined is not added', async () => {
-        const newBlog = {
-            title: undefined,
-            author: 'Don Satur5',
-            url: 'https://donsatur.io',
-            likes: 2
-        }
-        await api.post('/api/blogs').send(newBlog).expect(400)
-        const blogsAtEnd = await helper.blogsInDb()
-        assert.strictEqual(blogsAtEnd.length, helper.initialBlogs.length)
-    }) 
 })
 
 after(async () => {
